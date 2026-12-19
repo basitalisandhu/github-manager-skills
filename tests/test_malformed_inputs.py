@@ -148,3 +148,19 @@ def test_bool_is_not_a_number(tmp_path):
     rc, _, err = run(TRIAGE, folder_with(tmp_path, full_export(**{"issues.json": [dict(GOOD_ISSUE, number=True)]})))
     assert rc == 2
     assert "whole number" in err
+
+
+@pytest.mark.parametrize("script,option", [
+    (PR_QUEUE, "--hours"), (PR_QUEUE, "--stale-days"), (PR_QUEUE, "--reviewer-load"),
+    (TRIAGE, "--unanswered-days"), (TRIAGE, "--stale-days"), (TRIAGE, "--reactions"),
+    (POSTMORTEM, "--lookback-hours"),
+])
+def test_thresholds_are_finite_and_nonnegative(tmp_path, script, option):
+    folder = folder_with(tmp_path, full_export())
+    for bad in ("-1", "nan", "inf", "-inf"):
+        rc, out, err = run(script, folder, f"{option}={bad}")
+        assert rc == 2 and not out
+        assert option in err and "at least 0" in err
+        assert len(err.splitlines()) == 1
+    rc, _, _ = run(script, folder, option, "0")
+    assert rc in (0, 1)

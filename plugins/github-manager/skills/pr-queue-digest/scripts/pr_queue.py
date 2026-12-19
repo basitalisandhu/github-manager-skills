@@ -53,6 +53,7 @@ from _ghexport import (  # noqa: E402
     parse_time,
     short,
     text_of,
+    threshold,
 )
 
 FAILING = {"FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"}
@@ -420,10 +421,10 @@ def main(argv: list[str] | None = None) -> int:
         epilog="Exit codes: 0 nothing flagged, 1 at least one PR flagged, 2 bad input.",
     )
     parser.add_argument("folder", type=Path, help="folder with prs.json, optional timeline-<N>.json and meta.json")
-    parser.add_argument("--hours", type=float, default=24.0, help="waiting threshold in hours (default 24)")
-    parser.add_argument("--stale-days", type=float, default=14.0, help="days without update before a draft is stale "
+    parser.add_argument("--hours", default=24.0, help="waiting threshold in hours (default 24)")
+    parser.add_argument("--stale-days", default=14.0, help="days without update before a draft is stale "
                         "(default 14)")
-    parser.add_argument("--reviewer-load", type=int, default=5,
+    parser.add_argument("--reviewer-load", default=5,
                         help="other pending requests that make a sole reviewer a blocker (default 5)")
     parser.add_argument("--now", help="the 'as of' time (ISO); default meta.json exported_at, else the current time")
     parser.add_argument("--redact", action="store_true", help="replace logins with stable user-xxxxxx tokens")
@@ -432,6 +433,9 @@ def main(argv: list[str] | None = None) -> int:
     fmt.add_argument("--markdown", action="store_true", help="Markdown digest (tables with PR links)")
     args = parser.parse_args(argv)
     try:
+        args.hours = threshold("--hours", args.hours)
+        args.stale_days = threshold("--stale-days", args.stale_days)
+        args.reviewer_load = threshold("--reviewer-load", args.reviewer_load, integer=True)
         rep = analyse(args.folder, args.hours, args.stale_days, args.reviewer_load, args.now, args.redact)
     except InputError as exc:
         print(f"pr_queue.py: {exc}", file=sys.stderr)

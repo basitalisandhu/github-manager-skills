@@ -58,6 +58,7 @@ from _ghexport import (  # noqa: E402
     row_number,
     short,
     text_of,
+    threshold,
 )
 
 DEFAULT_MITIGATION = r"(?i)\b(mitigat\w*|hotfix|revert\w*|roll ?back\w*|disable\w*|feature flag)\b"
@@ -432,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ack-labels", default=DEFAULT_ACK, help="regex for labels that mean acknowledged")
     parser.add_argument("--mitigated-labels", default=DEFAULT_MITIGATED, help="regex for labels that mean mitigated")
     parser.add_argument("--resolved-labels", default=DEFAULT_RESOLVED, help="regex for labels that mean resolved")
-    parser.add_argument("--lookback-hours", type=float, default=48.0,
+    parser.add_argument("--lookback-hours", default=48.0,
                         help="list referenced PRs merged up to this many hours before detection (default 48)")
     parser.add_argument("--redact", action="store_true", help="show people as roles only, and replace logins in text")
     parser.add_argument("--json", action="store_true", help="JSON report")
@@ -440,6 +441,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="check draft table times against the timeline (within one minute)")
     args = parser.parse_args(argv)
     try:
+        args.lookback_hours = threshold("--lookback-hours", args.lookback_hours)
         rep = build(args.folder, args.issue, args.mitigation_pattern, args.ack_labels, args.mitigated_labels,
                     args.resolved_labels, args.lookback_hours, args.redact)
         if args.check:

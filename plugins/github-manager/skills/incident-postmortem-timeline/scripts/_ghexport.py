@@ -17,6 +17,19 @@ class InputError(Exception):
     """Bad input: a missing folder, a file that is not JSON, or JSON of the wrong shape. Scripts exit 2 on it."""
 
 
+def threshold(option: str, value: str | int | float, *, integer: bool = False) -> int | float:
+    """Parse a count or duration before loading an export."""
+    try:
+        number = int(value) if integer else float(value)
+    except ValueError:
+        pass
+    else:
+        if number >= 0 and (integer or math.isfinite(number)):
+            return number
+    kind = "an integer" if integer else "a finite number"
+    raise InputError(f"{option} must be {kind} at least 0")
+
+
 def parse_time(value: object) -> datetime | None:
     """Parse a GitHub timestamp ('2026-09-30T12:00:00Z') or a date ('2026-09-30', read as midnight UTC)."""
     if not isinstance(value, str) or not value.strip():

@@ -48,6 +48,7 @@ from _ghexport import (  # noqa: E402
     short,
     stem_files,
     text_of,
+    threshold,
 )
 
 CHECKS = ("unlabelled", "unanswered", "possible-duplicate", "stale", "popular")
@@ -364,9 +365,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("folder", type=Path, help="folder with issues.json and optional meta.json")
     parser.add_argument("--keywords", help="YAML or JSON map of label to keywords, for suggested labels")
-    parser.add_argument("--unanswered-days", type=float, default=7.0, help="age before an unanswered issue is flagged")
-    parser.add_argument("--stale-days", type=float, default=60.0, help="days without update before stale (default 60)")
-    parser.add_argument("--reactions", type=int, default=5, help="thumbs-up count that marks an issue popular")
+    parser.add_argument("--unanswered-days", default=7.0, help="age before an unanswered issue is flagged")
+    parser.add_argument("--stale-days", default=60.0, help="days without update before stale (default 60)")
+    parser.add_argument("--reactions", default=5, help="thumbs-up count that marks an issue popular")
     parser.add_argument("--similarity", type=float, default=0.6, help="title word overlap for a duplicate (0 to 1)")
     parser.add_argument("--now", help="the 'as of' time (ISO); default meta.json exported_at, else the current time")
     parser.add_argument("--redact", action="store_true", help="replace logins in titles with stable tokens")
@@ -379,6 +380,9 @@ def main(argv: list[str] | None = None) -> int:
         print("issue_triage.py: --similarity must be above 0 and at most 1", file=sys.stderr)
         return 2
     try:
+        args.unanswered_days = threshold("--unanswered-days", args.unanswered_days)
+        args.stale_days = threshold("--stale-days", args.stale_days)
+        args.reactions = threshold("--reactions", args.reactions, integer=True)
         rep = analyse(args.folder, args)
     except InputError as exc:
         print(f"issue_triage.py: {exc}", file=sys.stderr)

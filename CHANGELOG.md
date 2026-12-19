@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- PR queue, issue triage and postmortem reports now reject negative or non-finite thresholds with exit code 2 before loading an export. Zero remains valid.
+
 ## [0.4.0] - 2026-10-26
 
 ### Added
